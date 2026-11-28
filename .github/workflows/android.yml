@@ -61,7 +61,7 @@ jobs:
             SUBTARGET=pgm2 SOURCES=src/mame/igs/pgm2.cpp \
             PTR64=${{ matrix.ptr64 }} SDL_INSTALL_ROOT="$GITHUB_WORKSPACE/sdl-install" \
             REGENIE=1 TOOLS=0 NOWERROR=1 SYMBOLS=0 \
-            OPTIMIZE=3 LTO=1 ARCHOPTS="${{ matrix.archopts }}"
+            OPTIMIZE=3 ARCHOPTS="${{ matrix.archopts }}"
       - name: Strip pustaka native
         run: |
           "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip \
