@@ -1,0 +1,76 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MAME_REF: ef242a948d949ffd3c762f13b6b58471f544f15a
+  SDL_REF: release-3.4.12   # harus sama dengan versi di SDLActivity.java
+  NDK_VERSION: 29.0.14206865
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { abi: arm64-v8a, target: android-arm64, ptr64: 1 }
+          - { abi: armeabi-v7a, target: android-arm, ptr64: 0 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: mamedev/mame
+          ref: ${{ env.MAME_REF }}
+          path: mame
+      - uses: actions/checkout@v4
+        with:
+          repository: libsdl-org/SDL
+          ref: ${{ env.SDL_REF }}
+          path: SDL
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Pasang NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - name: Build SDL3
+        run: |
+          cmake -S SDL -B SDL/build \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=${{ matrix.abi }} -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_BUILD_TYPE=Release -DSDL_SHARED=ON -DSDL_STATIC=OFF \
+            -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/sdl-install" -DCMAKE_INSTALL_LIBDIR=lib
+          cmake --build SDL/build --parallel
+          cmake --install SDL/build
+      - name: Build MAME (hanya driver PGM2)
+        working-directory: mame
+        run: |
+          make ${{ matrix.target }} -j"$(nproc)" \
+            SUBTARGET=pgm2 SOURCES=src/mame/igs/pgm2.cpp \
+            PTR64=${{ matrix.ptr64 }} SDL_INSTALL_ROOT="$GITHUB_WORKSPACE/sdl-install" \
+            REGENIE=1 TOOLS=0 NOWERROR=1 SYMBOLS=0
+      - name: Strip pustaka native
+        run: |
+          "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip \
+            --strip-unneeded mame/android-project/app/src/main/libs/${{ matrix.abi }}/*.so
+          ls -lh mame/android-project/app/src/main/libs/${{ matrix.abi }}
+          test -f mame/android-project/app/src/main/libs/${{ matrix.abi }}/libmain.so
+      - name: Terapkan perubahan port
+        run: python3 scripts/patch_android.py mame
+      - name: Build APK
+        working-directory: mame/android-project
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pgm2port-${{ matrix.abi }}
+          path: mame/android-project/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

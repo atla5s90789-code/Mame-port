@@ -1,0 +1,12 @@
+# ROM dan dump chip tidak boleh masuk repo
+*.zip
+*.zip.*
+*.7z
+*.u[0-9]*
+*.igs036
+*nvram*
+roms/
+# hasil build
+mame/
+SDL/
+*.apk
