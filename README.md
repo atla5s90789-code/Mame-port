@@ -16,6 +16,13 @@ dan jangan unggah ke repo.
 1. Siapkan `orleg2.zip` (zip yang isinya langsung file `.u*` dan `.igs036`).
 2. Buka **PGM2 Port**, tekan **Pilih orleg2.zip**, lalu **Main**.
 
+## Pengaturan (di layar pembuka)
+- **Layar:** penuh (gambar 2:1, sama dengan resolusi asli 448x224) atau rasio 4:3.
+- **Frameskip:** otomatis (bawaan), tetap 2, atau mati.
+- **CPU game:** 100%, 75%, atau 50%. Angka rendah lebih ringan, tetapi game bisa melambat atau tidak stabil.
+
+Pengaturan berlaku saat emulator dijalankan lagi.
+
 Kontrol: tombol sentuh (arah, A-D, COIN, START). Tombol Back menutup emulator.
 
 ## Batasan

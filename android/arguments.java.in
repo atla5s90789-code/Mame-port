@@ -1,0 +1,36 @@
+    @Override
+    protected String[] getArguments() {
+        android.content.SharedPreferences prefs = getSharedPreferences("port", MODE_PRIVATE);
+
+        android.util.DisplayMetrics metrics = new android.util.DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(metrics);
+        int wide = Math.max(metrics.widthPixels, metrics.heightPixels);
+        int tall = Math.min(metrics.widthPixels, metrics.heightPixels);
+
+        java.util.ArrayList<String> args = new java.util.ArrayList<>(java.util.Arrays.asList(
+                "orleg2", "-rompath", "roms", "-skip_gameinfo",
+                // renderer ringan (bawaan Android tanpa OpenGL MAME)
+                "-video", "accel",
+                "-samplerate", "22050",
+                // rasio layar ditetapkan sendiri; deteksi otomatis bisa memakai ukuran portrait
+                "-aspect", wide + ":" + tall));
+        if (prefs.getInt("screen", 0) == 0) args.add("-nokeepaspect");
+
+        int skip = prefs.getInt("skip", 0);
+        if (skip == 0) {
+            java.util.Collections.addAll(args, "-autoframeskip", "-frameskip", "6");
+        } else if (skip == 1) {
+            java.util.Collections.addAll(args, "-frameskip", "2");
+        }
+
+        int[] clocks = { 100, 75, 50 };
+        int cpu = prefs.getInt("cpu", 0);
+        try {
+            android.system.Os.setenv("PGM2_CPU_PERCENT",
+                    String.valueOf(clocks[cpu >= 0 && cpu < clocks.length ? cpu : 0]), true);
+        } catch (android.system.ErrnoException e) {
+            Log.w(TAG, "clock CPU tetap 100%", e);
+        }
+        return args.toArray(new String[0]);
+    }
+

@@ -2,10 +2,15 @@ package org.mamedev.mame;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -63,8 +68,37 @@ public class LauncherActivity extends Activity {
         });
         layout.addView(pick);
 
-        setContentView(layout);
+        addChoice(layout, "screen", 0, new String[] {
+            "Layar: penuh (lebar)", "Layar: rasio 4:3" });
+        addChoice(layout, "skip", 0, new String[] {
+            "Frameskip: otomatis", "Frameskip: tetap 2", "Frameskip: mati" });
+        addChoice(layout, "cpu", 0, new String[] {
+            "CPU game: 100% (normal)", "CPU game: 75% (lebih ringan)",
+            "CPU game: 50% (paling ringan, game bisa melambat)" });
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(layout);
+        setContentView(scroll);
         refresh(null);
+    }
+
+    private void addChoice(LinearLayout layout, final String key, int fallback, String[] labels) {
+        final SharedPreferences prefs = getSharedPreferences("port", MODE_PRIVATE);
+        Spinner spinner = new Spinner(this);
+        ArrayAdapter<String> adapter =
+                new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, labels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        spinner.setSelection(prefs.getInt(key, fallback));
+        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                // commit, karena tombol Back di emulator mematikan proses
+                prefs.edit().putInt(key, position).commit();
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+        layout.addView(spinner);
     }
 
     private File romFile() {

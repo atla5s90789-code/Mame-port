@@ -23,16 +23,14 @@ replace(java / "MAME.java", '\t\tcopyAssetAll("language");\n',
         '\t\tcopyAssetAll("language");\n'
         '\t\tif (mLayout != null) TouchControls.attach(this, mLayout);\n')
 replace(java / "MAME.java", "    @Override\n    public boolean dispatchKeyEvent",
-        "    @Override\n"
-        "    protected String[] getArguments() {\n"
-        '        return new String[] { "orleg2", "-rompath", "roms", "-skip_gameinfo" };\n'
-        "    }\n\n"
+        (overlay.parent / "arguments.java.in").read_text() +
         "    @Override\n    public boolean dispatchKeyEvent")
 
 manifest = root / "src/main/AndroidManifest.xml"
 replace(manifest, '        <activity android:name="MAME"\n',
         '        <activity android:name="LauncherActivity"\n'
         '                  android:label="@string/app_name"\n'
+        '                  android:screenOrientation="sensorLandscape"\n'
         '                  android:exported="true">\n'
         "            <intent-filter>\n"
         '                <action android:name="android.intent.action.MAIN" />\n'
@@ -47,6 +45,15 @@ replace(manifest,
         "            </intent-filter>\n"
         "            <!-- Let Android",
         "            <!-- Let Android")
+
+# clock CPU tiruan bisa dipilih saat aplikasi dijalankan
+driver = root.parent.parent / "src/mame/igs/pgm2.cpp"
+if driver.exists():
+    replace(driver, "IGS036(config, m_maincpu, 100000000);",
+            'char const *const percent = std::getenv("PGM2_CPU_PERCENT");\n'
+            "\tint const scale = percent ? std::atoi(percent) : 100;\n"
+            "\tIGS036(config, m_maincpu, 1000000 * ((scale >= 50 && scale <= 100) ? scale : 100));")
+    replace(driver, '#include "emu.h"\n', '#include "emu.h"\n\n#include <cstdlib>\n')
 
 replace(root / "build.gradle", 'applicationId "org.mamedev.mame"',
         'applicationId "io.github.atla5s90789.pgm2port"')
